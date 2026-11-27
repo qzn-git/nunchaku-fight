@@ -1,25 +1,19 @@
-# ===== 临时文件 =====
-.screenshots/
-.skill/
-.wrangler/
+# 独立 Git 仓库（minigame 自行管理版本）
+minigame/
 
-# ===== 不相关目录 =====
-delivery/
-万象计划*
-帖子草稿/
-nunchaku-game/
-
-# ===== 系统文件 =====
-.DS_Store
-Thumbs.db
-
-# ===== 压缩包 =====
-*.zip
-*.tar.gz
-
-# ===== 后端敏感/运行时文件 =====
+# 后端依赖与敏感数据
 server/node_modules/
 server/.env
 server/data/
 server/.wrangler/
 server/*.log
+
+# 系统与编辑器临时文件
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+
+# 压缩包
+*.zip
+*.tar.gz
