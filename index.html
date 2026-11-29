@@ -791,7 +791,7 @@ window.addEventListener('error', ev => {
   document.body.appendChild(d);
 });
 const ctx = canvas.getContext('2d');
-let W = 0, H = 0, DPR = 1;
+let W = 0, H = 0, DPR = 1, mobile = false, portrait = false;
 
 /* ---------- layout ---------- */
 const L = { k: 1, cx: 0, groundY: 0, px: 0, dx: 0, shoulder: { x: 0, y: 0 } };
@@ -963,8 +963,8 @@ function resize() {
   /* 人物与木桩整体放大（目标 2x），受画面高度限制时自动收敛，
      避免头顶撞顶部血条、脚下压底部技能坞 */
   /* 直接量取底部技能坞的真实位置，避免用 CSS clamp 公式估算产生 8px 误差 */
-  const mobile = W <= 860 || (H <= 520 && W <= 1100) || (H > W && W <= 1400);
-  const portrait = H > W;
+  mobile = W <= 860 || (H <= 520 && W <= 1100) || (H > W && W <= 1400);
+  portrait = H > W;
   /* 竖版沿用按高度估算；横版顶部 HUD 竖向占比更大，直接量取真实底边，避免角色压到血条 */
   const topbarEl = document.querySelector('.topbar');
   const hudBottom = topbarEl && !portrait ? topbarEl.getBoundingClientRect().bottom : 0;
@@ -1017,15 +1017,16 @@ function resize() {
   /* 最大舒适间距：触达 + 一小段可走位空间 */
   const maxComfortGap = reach + 100 * fk;
   if (mobile && portrait) {
-    /* 手机竖版：贴边让画面饱满；平板竖版：限制间距在触达范围内 */
+    /* 手机竖版：玩家身体限制在屏幕中轴线左侧，木桩保持贴右边缘 */
     const padX = 10;
+    /* 玩家肩中心基准：贴左 */
     L.pxBase = padX + 60 * fk;
+    /* 木桩贴右边缘（恢复原来的位置，不偏移） */
     L.dx = W - padX - 62 * L.dk;
-    /* 间距过大时（平板），把木桩往人物拉近 */
-    const gap = L.dx - L.pxBase;
-    if (gap > maxComfortGap + 80 * fk) {
-      L.dx = L.pxBase + maxComfortGap;
-    }
+  } else if (mobile && !portrait) {
+    /* 手机横版：木桩左臂末端刚好到屏幕中轴线 */
+    L.pxBase = Math.max(charSide, W * 0.24);
+    L.dx = W / 2 + 84 * fk;
   } else {
     L.pxBase = Math.max(charSide, W * 0.24);
     /* 木桩整体左移约 3cm（96dpi 下约 114px），并保证与人物仍留有足够间距 */
@@ -1042,9 +1043,21 @@ function resize() {
       }
     }
   }
-  /* stepMax 至少覆盖触达距离，保证玩家能走到打到木桩 */
+  /* stepMax：保证手机端走位至少能到达屏幕中轴线 */
   L.stepMax = Math.max(reach - 40 * fk, Math.min(214 * fk, (L.dx - L.pxBase) * 0.72));
+  /* 手机横版：stepMax 至少够走到中轴线 */
+  if (mobile && !portrait) {
+    const midlineStep = (W / 2 - 60 * fk) - L.pxBase;
+    L.stepMax = Math.max(L.stepMax, midlineStep);
+  }
   L.px = L.pxBase + S.stepF * L.stepMax;
+  /* 手机（竖版+横版）：玩家身体右边缘不越过屏幕中轴线 */
+  if (mobile) {
+    const _max = W / 2 - 60 * fk;
+    if (_max > L.pxBase + 20 * fk) {
+      L.px = Math.min(L.px, _max);
+    }
+  }
   L.hitR = 68 * fk;
   L.shoulder = { x: L.px + 18 * fk, y: L.groundY - 176 * fk };
 
@@ -1198,18 +1211,13 @@ function resetGame() {
   ui.pHp.style.width = '100%'; ui.pHpG.style.width = '100%';
 }
 
-/* 进入对练时尝试全屏 + 横屏锁定；浏览器不支持时静默降级，不影响开局 */
+/* 进入对练时尝试全屏；浏览器不支持时静默降级，不影响开局
+   （不强迫锁横屏——竖版也有完整的底部操作 UI） */
 function tryLandscapeMode() {
   if (!(W <= 860 || (window.matchMedia && matchMedia('(pointer:coarse)').matches))) return;
   try {
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
       const p = document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-      if (p && p.catch) p.catch(() => {});
-    }
-  } catch (_) {}
-  try {
-    if (window.screen && screen.orientation && typeof screen.orientation.lock === 'function') {
-      const p = screen.orientation.lock('landscape');
       if (p && p.catch) p.catch(() => {});
     }
   } catch (_) {}
@@ -1690,6 +1698,13 @@ function update(dt, rawDt) {
   const rate = wantDir === 0 ? 1.8 : 0.55;
   S.stepF = clamp(S.stepF + S.stepDir * dt * rate, 0, 1);
   L.px = L.pxBase + S.stepF * L.stepMax;
+  /* 手机竖版：身体不越过屏幕中轴线，但只在有足够活动空间时才 clamp */
+  if (mobile && portrait) {
+    const _max = W / 2 - 60 * L.fk;
+    if (_max > L.pxBase + 20 * L.fk) {
+      L.px = Math.min(L.px, _max);
+    }
+  }
   L.shoulder.x = L.px + 18 * L.fk;
 
   // dodge / lean
