@@ -4,7 +4,7 @@ import { createOrder } from '../services/orders.js';
 import { Hono } from 'hono';
 const route = new Hono();
 
-import crypto from 'crypto';
+import crypto from 'node:crypto';
 
 function genOutTradeNo() {
   const ts = Date.now().toString();

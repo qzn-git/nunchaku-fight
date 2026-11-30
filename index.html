@@ -1113,6 +1113,9 @@ window.addEventListener('pointerdown', e => {
 }, { passive: false });
 
 window.addEventListener('keydown', e => {
+  // 输入框里不拦截
+  const ae = document.activeElement;
+  if (ae && ['INPUT','TEXTAREA','SELECT'].includes(ae.tagName)) return;
   const k = e.key.toLowerCase();
   if (k === 'escape') { togglePause(); return; }
   if (S.phase !== 'fight') {
@@ -1175,11 +1178,15 @@ if (dodgeBtnEl) {
 
 /* 走位：A/D 或 左右方向键 */
 window.addEventListener('keydown', e => {
+  const ae = document.activeElement;
+  if (ae && ['INPUT','TEXTAREA','SELECT'].includes(ae.tagName)) return;
   const k = e.key.toLowerCase();
   if (k === 'a' || k === 'arrowleft') S.keyA = true;
   if (k === 'd' || k === 'arrowright') S.keyD = true;
 });
 window.addEventListener('keyup', e => {
+  const ae = document.activeElement;
+  if (ae && ['INPUT','TEXTAREA','SELECT'].includes(ae.tagName)) return;
   const k = e.key.toLowerCase();
   if (k === 'a' || k === 'arrowleft') S.keyA = false;
   if (k === 'd' || k === 'arrowright') S.keyD = false;
