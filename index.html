@@ -3,9 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
 <title>龍棍 · DRAGON NUNCHAKU</title>
 <style>
 /* ============ tokens ============ */
@@ -743,7 +740,7 @@ kbd{
 </div>
 
 <!-- ================= TIP MODAL ================= -->
-<div class="screen hidden" id="tipModal" style="background:rgba(5,7,10,.94);z-index:1000">
+<div id="tipModal" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,7,10,.94);z-index:2147483647">
   <div class="card" style="max-width:420px">
     <div class="card__kicker">SUPPORT</div>
     <div class="card__title" style="letter-spacing:.08em">打 赏 开 发 者</div>
@@ -1480,13 +1477,15 @@ let tipSelectedAmount = '';
 
 function openTipModal() {
   tipSelectedAmount = '';
-  $('#tipModal').classList.remove('hidden');
+  $('#tipModal').style.display = 'flex';
   document.querySelectorAll('.tip-preset').forEach(b => b.classList.remove('active'));
   $('#tipCustom').value = '';
   $('#tipConfirm').disabled = true;
   $('#tipStatus').textContent = '';
+  // 自动 focus 到输入框（延迟一帧等 DOM 稳定，避免被 render 抢焦点）
+  setTimeout(() => $('#tipCustom').focus(), 100);
 }
-function closeTipModal() { $('#tipModal').classList.add('hidden'); }
+function closeTipModal() { $('#tipModal').style.display = 'none'; }
 
 $('#tipBtn').addEventListener('click', openTipModal);
 
@@ -2549,7 +2548,7 @@ function demoDrive(t) {
 }
 function frame(t) {
   // 打赏弹窗打开时暂停游戏循环（防止 canvas 重绘 + backdrop-filter 抖动干扰输入框）
-  if (!$('#tipModal').classList.contains('hidden')) {
+  if ($('#tipModal').style.display !== 'none') {
     last = t;
     requestAnimationFrame(frame);
     return;
