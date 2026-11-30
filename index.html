@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>龍棍 · DRAGON NUNCHAKU</title>
 <style>
 /* ============ tokens ============ */
@@ -1494,7 +1497,6 @@ document.querySelectorAll('.tip-preset').forEach(btn => {
     tipSelectedAmount = btn.dataset.amount;
     document.querySelectorAll('.tip-preset').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    $('#tipCustom').value = btn.dataset.amount;
     $('#tipConfirm').disabled = false;
   });
 });
