@@ -1472,7 +1472,7 @@ $('#sndBtn').addEventListener('click', e => {
 /* ============================================================
    打赏 · Alipay Workers API
    ============================================================ */
-const TIP_API_BASE = 'https://nunchaku-pay.1876449514.workers.dev';
+const TIP_API_BASE = '';
 let tipSelectedAmount = '';
 
 function openTipModal() {
@@ -1521,38 +1521,60 @@ $('#tipConfirm').addEventListener('click', async () => {
   btn.textContent = '处 理 中 ...';
   status.style.color = 'rgba(242,236,224,.5)';
   status.textContent = '正在创建订单...';
+  
+  // ★ 关键！按钮点击的瞬间就销毁旧 DOM！
+  // 这样 fetch 等待期间（200ms）用户看到的是稳定的黑幕，没有 canvas 可以抖
+  // 用闭包保留 fetch 需要的数据
+  const amount = tipSelectedAmount;
+  const subject = '双龙棍格斗 · 打赏';
+  
+  // 先构建新页面 HTML（带 payload 隐藏输入框，或者用 closure 传）
+  const newHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>正在跳转...</title></head><body style="margin:0;background:#05070a;height:100vh;display:flex;align-items:center;justify-content:center;color:rgba(242,236,224,.7);font-family:system-ui,sans-serif;letter-spacing:.12em">正 在 跳 转 支 付 宝 . . .<iframe id="__pay" style="position:fixed;left:0;top:0;width:1px;height:1px;border:0" sandbox="allow-forms allow-same-origin allow-top-navigation"></iframe></body></html>`;
+  
+  // ★ 销毁旧 DOM！一按按钮就销毁，canvas/tipModal 瞬间消失
+  document.open();
+  document.write(newHtml);
+  document.close();
+  
+  // 在新页面里异步 fetch + 构建 form + submit
+  // 新页面里没有 canvas 没有 tipModal，100% 无抖动
   try {
     const r = await fetch(TIP_API_BASE + '/api/pay/create', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ amount: tipSelectedAmount, subject: '双龙棍格斗 · 打赏' })
+      body: JSON.stringify({ amount, subject })
     });
     const data = await r.json();
     if (!data.ok && data.code) {
-      status.style.color = '#ff8a72';
-      status.textContent = data.msg || '下单失败，请稍后重试';
-      btn.disabled = false;
-      btn.textContent = '确 认 打 赏';
+      // 失败了也没法恢复旧 DOM，只能提示用户刷新
+      document.body.innerHTML = `<div style="margin:0;background:#05070a;height:100vh;display:flex;align-items:center;justify-content:center;color:#ff8a72;font-family:system-ui,sans-serif;flex-direction:column;gap:16px">下单失败：${data.msg || '请稍后重试'}<a href="javascript:location.reload()" style="color:rgba(242,236,224,.7);text-decoration:underline">返回</a></div>`;
       return;
     }
-    status.textContent = '正在跳转支付宝...';
-    // Workers 返回 paymentHtml（已签名的 form），自动提交
-    const div = document.createElement('div');
-    div.innerHTML = data.paymentHtml;
-    document.body.appendChild(div);
-    const form = div.querySelector('form');
-    if (form) form.submit();
-    else {
-      status.style.color = '#ff8a72';
-      status.textContent = '支付表单解析失败';
-      btn.disabled = false;
-      btn.textContent = '确 认 打 赏';
-    }
+    
+    // 新页面里找 iframe，构建 form
+    const parser = new DOMParser();
+    const parsed = parser.parseFromString(data.paymentHtml, 'text/html');
+    const inputs = parsed.querySelectorAll('form input');
+    const action = parsed.querySelector('form').action;
+    
+    const newIframe = document.getElementById('__pay');
+    const form = newIframe.contentDocument.createElement('form');
+    form.method = 'POST';
+    form.action = action;
+    form.target = '_top';
+    inputs.forEach(inp => {
+      const i = newIframe.contentDocument.createElement('input');
+      i.type = 'hidden';
+      i.name = inp.name;
+      i.value = inp.value;
+      form.appendChild(i);
+    });
+    newIframe.contentDocument.body.appendChild(form);
+    
+    // 直接 submit，新页面零 DOM 变化，零抖动
+    form.submit();
   } catch (e) {
-    status.style.color = '#ff8a72';
-    status.textContent = '网络错误：' + e.message;
-    btn.disabled = false;
-    btn.textContent = '确 认 打 赏';
+    document.body.innerHTML = `<div style="margin:0;background:#05070a;height:100vh;display:flex;align-items:center;justify-content:center;color:#ff8a72;font-family:system-ui,sans-serif;flex-direction:column;gap:16px">网络错误：${e.message}<a href="javascript:location.reload()" style="color:rgba(242,236,224,.7);text-decoration:underline">返回</a></div>`;
   }
 });
 
