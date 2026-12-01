@@ -1472,7 +1472,8 @@ $('#sndBtn').addEventListener('click', e => {
 /* ============================================================
    打赏 · Alipay Workers API
    ============================================================ */
-const TIP_API_BASE = '';
+// 智能选择 API 域名：Cloudflare Pages 同域名（无跨域），其他域名（GitHub Pages）指向 CF
+const TIP_API_BASE = location.hostname.includes('pages.dev') ? '' : 'https://dragon-nunchaku.pages.dev';
 let tipSelectedAmount = '';
 
 function openTipModal() {
