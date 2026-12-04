@@ -1,19 +1,30 @@
-# 独立 Git 仓库（minigame 自行管理版本）
-minigame/
+# ===== 非版本管理路径 =====
+code/test/
+work/
 
-# 后端依赖与敏感数据
-server/node_modules/
-server/.env
-server/data/
-server/.wrangler/
-server/*.log
+# ===== 独立 Git 仓库 =====
+code/minigame/
 
-# 系统与编辑器临时文件
+# ===== 后端依赖与敏感数据 =====
+code/server/node_modules/
+code/server/.env
+code/server/data/
+code/server/.wrangler/
+code/server/*.log
+
+# ===== Workers / Pages 缓存 =====
+.wrangler/
+.wrangler-state.json
+code/docs/*.zip
+
+# ===== 系统与编辑器临时文件 =====
+.screenshots/
+.skill/
 .DS_Store
 Thumbs.db
 __pycache__/
 *.pyc
 
-# 压缩包
+# ===== 压缩包 =====
 *.zip
 *.tar.gz
